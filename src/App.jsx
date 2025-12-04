@@ -3,6 +3,8 @@ import Landing from './components/Landing';
 import AppLayout from './components/AppLayout';
 import RfpWorkspace from './components/workspace/RfpWorkspace';
 import VendorsPage from './components/workspace/ vendors/VendorsPage';
+import ProposalsPage from './components/workspace/proposals/ProposalsPage';
+import RfpsPage from './components/workspace/history/RfpsListPage';
 
 function PlaceholderContent({ title, description, icon }) {
 	return (
@@ -43,13 +45,7 @@ function App() {
 			content = <VendorsPage/>
 			break;
 		case 'proposals':
-			content = (
-				<PlaceholderContent
-					title="Proposals Inbox"
-					description="View AI-parsed vendor responses and proposals"
-					icon="📧"
-				/>
-			);
+			content = <ProposalsPage/>
 			break;
 		case 'comparison':
 			content = (
@@ -60,6 +56,9 @@ function App() {
 				/>
 			);
 			break;
+    case 'rfpsHistory':
+      content = <RfpsPage/>
+      break;
 		default:
 			content = (
 				<PlaceholderContent
