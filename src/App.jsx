@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Landing from './components/Landing';
 import AppLayout from './components/AppLayout';
 import RfpWorkspace from './components/workspace/RfpWorkspace';
+import VendorsPage from './components/workspace/ vendors/VendorsPage';
 
 function PlaceholderContent({ title, description, icon }) {
 	return (
@@ -39,13 +40,7 @@ function App() {
 			break;
 
 		case 'vendors':
-			content = (
-				<PlaceholderContent
-					title="Vendor Management"
-					description="Manage your vendor master data and select vendors for RFPs"
-					icon="👥"
-				/>
-			);
+			content = <VendorsPage/>
 			break;
 		case 'proposals':
 			content = (
