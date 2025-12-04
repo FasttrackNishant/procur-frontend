@@ -4,7 +4,7 @@ import AppLayout from './components/AppLayout';
 import RfpWorkspace from './components/workspace/RfpWorkspace';
 import VendorsPage from './components/workspace/ vendors/VendorsPage';
 import ProposalsPage from './components/workspace/proposals/ProposalsPage';
-import RfpsPage from './components/workspace/history/RfpsListPage';
+import RfpsPage from './components/workspace/history/RfpsPage';
 
 function PlaceholderContent({ title, description, icon }) {
 	return (
@@ -46,15 +46,6 @@ function App() {
 			break;
 		case 'proposals':
 			content = <ProposalsPage/>
-			break;
-		case 'comparison':
-			content = (
-				<PlaceholderContent
-					title="Proposal Comparison"
-					description="Compare proposals side-by-side with AI recommendations"
-					icon="⚖️"
-				/>
-			);
 			break;
     case 'rfpsHistory':
       content = <RfpsPage/>

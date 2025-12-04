@@ -3,9 +3,8 @@ import React from "react";
 const TABS = [
   { id: "rfps", label: "RFPs", icon: "📄" },
   { id: "vendors", label: "Vendors", icon: "👥" },
+  { id: "rfpsHistory", label: "RFP History", icon: "🕘" },
   { id: "proposals", label: "Proposals", icon: "📧" },
-  { id: "comparison", label: "Comparison", icon: "⚖️" },
-  { id: "rfpsHistory", label: "RFP History", icon: "🕘" }
 ];
 
 function AppLayout({ activeTab, onTabChange, children }) {
@@ -23,12 +22,7 @@ function AppLayout({ activeTab, onTabChange, children }) {
           </div>
         </div>
         
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-400 font-mono">Local Demo</span>
-          <button className="rounded-lg bg-slate-800 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors">
-            New RFP
-          </button>
-        </div>
+       
       </header>
 
       {/* Tab Navigation */}
