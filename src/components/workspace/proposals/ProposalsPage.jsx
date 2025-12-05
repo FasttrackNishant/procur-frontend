@@ -1,62 +1,130 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { api } from "../../../apis/api"
+
+function formatCurrency(val, currency = "USD") {
+  if (val == null) return "—";
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(val);
+  } catch {
+    return `${currency} ${val}`;
+  }
+}
 
 export default function ProposalsPage() {
-  const [proposals] = useState([
-    {
-      id: "prop1",
-      rfpTitle: "Cloud Hosting Services for E-commerce Platform",
-      vendorName: "Alpha Tech Supplies",
-      receivedDate: "2025-12-03 16:45",
-      rawContent:
-        "Price: $3950/year\nTerms: Net 30 payment, 2 year warranty\nNotes: Includes premium support and auto-scaling.\n\nAttached: pricing.pdf",
-      parsed: {
-        summary:
-          "Cloud hosting with auto-scaling, 99.99% uptime SLA, and 24/7 enterprise support.",
-        pricing: {
-          total: "$3,950",
-          monthly: "$350",
-          setupFee: "$0",
-        },
-        terms: ["Net 30 payment", "2 year warranty", "99.99% uptime guarantee"],
-        delivery: "Deployment within 7 business days",
-        attachments: ["pricing.pdf"],
-      },
-      aiScore: 92,
-    },
-    {
-      id: "prop2",
-      rfpTitle: "Cloud Hosting Services for E-commerce Platform",
-      vendorName: "Delta Systems",
-      receivedDate: "2025-12-03 14:37",
-      rawContent:
-        "Total Price: $3,800\nPayment Terms: Net 45\nWarranty: 1 year\nAdditional notes: Basic support package included.\n\nAttachments: contract.docx",
-      parsed: {
-        summary:
-          "Reliable hosting services with guaranteed uptime and 24/7 support.",
-        pricing: {
-          total: "$3,800",
-          monthly: "$320",
-          setupFee: "$200",
-        },
-        terms: ["Net 45 payment", "1 year warranty"],
-        delivery: "Deployment within 14 business days",
-        attachments: ["contract.docx"],
-      },
-      aiScore: 85,
-    },
-  ]);
-
+  const [proposals, setProposals] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState(null);
 
   const toggleExpanded = (id) => {
     setExpandedId(expandedId === id ? null : id);
   };
 
+  async function loadProposals(signal) {
+    setLoading(true);
+    setError("");
+    try {
+      // call API (no rfpId filters here)
+      const res = await api.getProposals();
+      if (!res || !res.ok) {
+        const msg = res?.error || res?.message || "Failed to load proposals";
+        throw new Error(msg);
+      }
+
+      // normalize API data into props the UI expects
+      const normalized = (res.data || []).map((p) => {
+        // parsed.summary from aiSummary, raw content fallback
+        const summary = p.aiSummary || (p.rawEmail ? String(p.rawEmail).slice(0, 240) : "No summary available");
+
+        // pricing: total from totalPrice; monthly from total/12 if available (best-effort)
+        const total = p.totalPrice ?? null;
+        const monthly = total ? Math.round((total / 12) * 100) / 100 : null;
+        const setupFee = null; // backend does not return setupFee by default
+
+        // terms: try to get delivery/payment/warranty into an array
+        const terms = [];
+        if (p.paymentTerms) terms.push(p.paymentTerms);
+        if (p.warranty) terms.push(p.warranty);
+        if (p.deliveryTimeline) terms.push(p.deliveryTimeline);
+
+        // attachments: backend doesn't include attachments by default; keep empty
+        const attachments = [];
+
+        // Additional notes: use aiSummary or part of rawEmail
+        const notes = p.aiSummary ? "" : (p.rawEmail || "");
+
+        return {
+          id: p.id || p._id,
+          rfpTitle: p.rfp?.title || "Untitled RFP",
+          vendorName: p.vendor?.name || "Unknown Vendor",
+          vendorEmail: p.vendor?.email || null,
+          receivedDate: p.receivedAt ? new Date(p.receivedAt).toLocaleString() : (p.createdAt ? new Date(p.createdAt).toLocaleString() : "Unknown"),
+          rawContent: p.rawEmail || "",
+          parsed: {
+            summary,
+            pricing: {
+              total: total != null ? formatCurrency(total, p.currency) : "—",
+              monthly: monthly != null ? formatCurrency(monthly, p.currency) : "—",
+              setupFee: setupFee != null ? formatCurrency(setupFee, p.currency) : "—",
+            },
+            terms,
+            delivery: p.deliveryTimeline || "Not specified",
+            attachments,
+            notes,
+          },
+          aiScore: typeof p.aiScore === "number" ? p.aiScore : null,
+          status: p.status || "received",
+        };
+      });
+
+      if (!signal || !signal.aborted) {
+        setProposals(normalized);
+      }
+    } catch (err) {
+      if (!signal || !signal.aborted) {
+        setError(err?.message || "Failed to load proposals");
+        setProposals([]);
+      }
+    } finally {
+      if (!signal || !signal.aborted) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadProposals(controller.signal);
+
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="flex flex-col h-full p-6 max-w-6xl mx-auto rounded-2xl bg-slate-900/80 border border-slate-800/50 shadow-2xl shadow-slate-900/40 backdrop-blur-xl overflow-auto">
-      <h1 className="text-3xl font-extrabold text-slate-100 mb-8">Vendor Proposals</h1>
-      {proposals.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 space-y-4">
+      <div className="flex items-start justify-between mb-6 gap-4">
+        <h1 className="text-3xl font-extrabold text-slate-100">Vendor Proposals</h1>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => {
+              const controller = new AbortController();
+              loadProposals(controller.signal);
+            }}
+            className="rounded-md bg-slate-800 px-3 py-2 text-sm text-slate-200 hover:bg-slate-700 transition"
+            disabled={loading}
+          >
+            {loading ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-6 rounded-md bg-rose-900/20 border border-rose-800 p-3 text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {loading && proposals.length === 0 ? (
+        <div className="flex items-center justify-center py-20 text-slate-400">Loading proposals…</div>
+      ) : proposals.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-64 text-center text-slate-400 space-y-4">
           <svg
             className="w-20 h-20 opacity-40"
             fill="none"
@@ -85,9 +153,9 @@ export default function ProposalsPage() {
                     </p>
                     <h2 className="text-xl font-bold text-slate-100">{proposal.vendorName}</h2>
                     <p className="text-sm text-slate-400">Received: {proposal.receivedDate}</p>
-                    <p className="mt-1 text-sm text-indigo-400 font-semibold">
-                      AI Score: {proposal.aiScore}%
-                    </p>
+                    {/* <p className="mt-1 text-sm text-indigo-400 font-semibold">
+                      AI Score: {proposal.aiScore != null ? `${proposal.aiScore}%` : "—"}
+                    </p> */}
                     <p className="mt-2 text-sm text-slate-300 truncate max-w-md">
                       {proposal.parsed.summary}
                     </p>
@@ -115,18 +183,22 @@ export default function ProposalsPage() {
                     {/* Terms */}
                     <div className="space-y-2">
                       <h3 className="text-lg font-semibold border-b border-slate-700 pb-1">Terms & Delivery</h3>
-                      <ul className="list-disc list-inside">
-                        {proposal.parsed.terms.map((term, idx) => (
-                          <li key={idx}>{term}</li>
-                        ))}
-                      </ul>
+                      {proposal.parsed.terms.length ? (
+                        <ul className="list-disc list-inside">
+                          {proposal.parsed.terms.map((term, idx) => (
+                            <li key={idx}>{term}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-slate-400">No terms provided</p>
+                      )}
                       <p className="mt-2">Delivery: {proposal.parsed.delivery}</p>
                     </div>
 
                     {/* Notes */}
                     <div className="md:col-span-2 space-y-2 mt-4">
                       <h3 className="text-lg font-semibold border-b border-slate-700 pb-1">Additional Notes</h3>
-                      <p>{proposal.parsed.notes}</p>
+                      <p>{proposal.parsed.notes || "No additional notes."}</p>
                     </div>
 
                     {/* Attachments */}
