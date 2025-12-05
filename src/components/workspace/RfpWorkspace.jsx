@@ -1,91 +1,135 @@
-import React, { useState } from "react";
-import InputArea from "./rfp/InputArea";
-import RfpDetails from "./rfp/RfpDetails";
-import VendorsSection from "./rfp/VendorsSection";
-import ProposalsSection from "./rfp/ProposalsSection";
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+
+import InputArea from './rfp/InputArea';
+import RfpDetails from './rfp/RfpDetails';
+import VendorsSection from './rfp/VendorsSection';
+import { api } from '../../apis/vendor';
 
 export default function RfpWorkspace() {
-  const [inputText, setInputText] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [rfpData, setRfpData] = useState(null);
-  const [step, setStep] = useState("input");
+	const [vendors, setVendors] = useState([]);
+	const [inputText, setInputText] = useState('');
+	const [isGenerating, setIsGenerating] = useState(false);
+	const [rfpData, setRfpData] = useState(null);
+	const [step, setStep] = useState('input');
 
-  const cloudHostingRfp = {
-    title: "Cloud Hosting Services for E-commerce Platform",
-    status: "draft",
-    budget: "4000 USD",
-    deliveryTimeline: "1 year contract term",
-    paymentTerms: "Not specified",
-    warranty: "Not specified",
-    items: [
-      { name: "Cloud Hosting Services – Auto-scaling, 99.9% uptime, 24/7 support", quantity: 1, unitPrice: "TBD" }
-    ],
-    vendors: [
-      { id: 1, name: "Nishant", email: "ncp1435@gmail.com" },
-      { id: 2, name: "Alpha Tech Supplies", email: "sales@alphatech.example.com" },
-      { id: 3, name: "Delta Systems", email: "procure@deltasystems.example.com" },
-      { id: 4, name: "Omega Office Products", email: "contact@omegaoffice.example.com" }
-    ],
-    proposals: []
-  };
+	const navigate = useNavigate();
 
-const handleGenerateRfp = () => {
-  setIsGenerating(true);
-  setStep("generating");
-  
-  setTimeout(() => {
-    setRfpData(cloudHostingRfp);
-    setStep("preview");
-    setIsGenerating(false);
-    // Do NOT clear inputText here! Keep the prompt visible after submit
-  }, 2000);
-};
+	// Load vendors on mount so VendorsSection has data immediately
+	useEffect(() => {
+		loadVendors();
+	}, []);
 
-const handleNewRfp = () => {
-  setInputText("");   // Clear ONLY when user clicks New RFP
-  setRfpData(null);
-  setStep("input");
-};
+	async function loadVendors() {
+		try {
+			const data = await api.getVendors();
+			setVendors(Array.isArray(data) ? data : []);
+		} catch (err) {
+			toast.error(err?.message || 'Failed to load vendors');
+		}
+	}
 
-  return (
-<div className="flex w-full flex-col gap-6 p-4 md:p-8 min-h-screen">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold bg-gradient-to-r from-slate-100 to-indigo-200 bg-clip-text text-transparent tracking-tight">
-            Create RFP
-          </h1>
-          <p className="text-md text-slate-400 font-medium">Describe your procurement needs in natural language</p>
-        </div>
-        {rfpData && (
-          <button
-            onClick={handleNewRfp}
-            className="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
-          >
-            + New RFP
-          </button>
-        )}
-      </div>
+	// Generate RFP: call API, show toasts, set preview
+	const handleGenerateRfp = async () => {
+		if (!inputText.trim()) {
+			toast.error('Please enter a prompt to generate the RFP.');
+			return;
+		}
 
-      {/* Prompt */}
-       <div className="w-full max-w-full">
-        <InputArea
-          inputText={inputText}
-          onInputChange={setInputText}
-          onGenerate={handleGenerateRfp}
-          isGenerating={isGenerating}
-          step={step}
-        />
-      </div>
+		try {
+			setIsGenerating(true);
+			setStep('generating');
 
-      {/* Details scrollable */}
-      {step === "preview" && rfpData && (
-        <div className="flex flex-col gap-6 max-w-full">
-          <RfpDetails rfpData={rfpData} />
-          <VendorsSection vendors={rfpData.vendors} />
-          <ProposalsSection proposals={rfpData.proposals} />
-        </div>
-      )}
-    </div>
-  );
+			const created = await api.createRfpFromText(inputText);
+			console.log('created rfp:', created);
+
+			setRfpData(created);
+			setStep('preview');
+			toast.success('RFP generated successfully');
+
+			// refresh vendors (if RFP generation returned suggested vendors saved into DB)
+			await loadVendors();
+
+			// if backend returned an id you could navigate — currently we keep preview
+			if (created && (created._id || created.id)) {
+				const id = created._id || created.id;
+				// if you want to navigate to canonical RFP page, uncomment:
+				// navigate(`/rfps/${id}`);
+				// otherwise just keep preview open
+				return;
+			}
+		} catch (err) {
+			console.error('Error generating RFP:', err);
+			toast.error(err?.message || 'Failed to generate RFP. Try again.');
+			setStep('input');
+		} finally {
+			setIsGenerating(false);
+		}
+	};
+
+	const handleNewRfp = () => {
+		setInputText('');
+		setRfpData(null);
+		setStep('input');
+	};
+
+	// Called when VendorsSection successfully sends RFP to vendors
+	const handleVendorsSent = async ({ rfpId, vendorIds } = {}) => {
+		const created = await api.getRfp(rfpData?._id);
+		console.log('created rfp:', created);
+		setRfpData(created);
+		await loadVendors();
+	};
+
+	return (
+		<div className="flex w-full flex-col gap-6 p-4 md:p-8 min-h-screen">
+			{/* Header */}
+			<div className="flex items-center justify-between">
+				<div className="space-y-1">
+					<h1 className="text-3xl font-extrabold bg-gradient-to-r from-slate-100 to-indigo-200 bg-clip-text text-transparent tracking-tight">
+						Create RFP
+					</h1>
+					<p className="text-md text-slate-400 font-medium">
+						Describe your procurement needs in natural language
+					</p>
+				</div>
+				{rfpData && (
+					<button
+						onClick={handleNewRfp}
+						className="rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700 transition-colors">
+						+ New RFP
+					</button>
+				)}
+			</div>
+
+			{/* Prompt */}
+			<div className="w-full max-w-full">
+				<InputArea
+					inputText={inputText}
+					onInputChange={setInputText}
+					onGenerate={handleGenerateRfp}
+					isGenerating={isGenerating}
+					step={step}
+				/>
+			</div>
+
+			{/* Details scrollable */}
+			{step === 'preview' && rfpData && (
+				<div className="flex flex-col gap-6 max-w-full">
+					<RfpDetails rfpData={rfpData} />
+
+					{/* Pass vendors + rfpId to VendorsSection so it can call api.sendRfpToVendors */}
+					<VendorsSection
+						vendors={vendors}
+						rfpId={rfpData?._id || rfpData?.id}
+						onSent={handleVendorsSent}
+					/>
+
+					{/* If you want proposals shown under vendors */}
+					{/* <ProposalsSection proposals={rfpData.proposals || []} /> */}
+				</div>
+			)}
+		</div>
+	);
 }

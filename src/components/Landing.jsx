@@ -13,9 +13,13 @@ function Landing({ onGetStarted }) {
           {/* Left: Text content */}
           <div className="flex flex-1 flex-col justify-center pr-20 md:pr-32">
             <div className="flex items-center gap-6 pb-8">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-tr from-indigo-500 to-purple-700 text-4xl font-black shadow-xl shadow-indigo-700/40">
-                P
-              </div>
+              
+                	<img
+							src="/logo.png"
+							alt="ProcurAI Logo"
+							className="h-30 w-30 rounded-full object-cover "
+						/>
+              {/* </div> */}
               <div>
                 <h1 className="text-6xl font-black tracking-tight text-white">
                   ProcurAI
