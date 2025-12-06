@@ -5,6 +5,7 @@ import RfpWorkspace from './components/workspace/RfpWorkspace';
 import VendorsPage from './components/workspace/ vendors/VendorsPage';
 import ProposalsPage from './components/workspace/proposals/ProposalsPage';
 import RfpsPage from './components/workspace/history/RfpsPage';
+import CreateProposalPage from './components/workspace/proposals/CreateProposalPage';
 
 function PlaceholderContent({ title, description, icon }) {
 	return (
@@ -50,6 +51,10 @@ function App() {
     case 'rfpsHistory':
       content = <RfpsPage/>
       break;
+	
+	case 'createProposal':
+			content = <CreateProposalPage/>
+			break;
 		default:
 			content = (
 				<PlaceholderContent

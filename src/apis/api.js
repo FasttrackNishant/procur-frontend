@@ -1,35 +1,45 @@
 import { request } from "./apiconfig";
 
-
 /**
  * API Services
  */
 export const api = {
+	// ---------- RFP ----------
+	createRfpFromText: (text) =>
+		request('/api/rfps/from-text', { method: 'POST', body: { text } }),
 
-  // ---------- RFP ----------
-  createRfpFromText: (text) =>
-    request("/api/rfps/from-text", { method: "POST", body: { text } }),
+	getRfps: () => request('/api/rfps'),
 
-  getRfps: () =>
-    request("/api/rfps"),
+	getRfpsHistory: () => request('/api/v2/rfps/history'),
 
-  getRfp: (id) =>
-    request(`/api/rfps/${id}`),
+	getRfpsFullDetails: (id) => request(`/api/v2/rfps/${id}/full`),
 
-  sendRfpToVendors: (rfpId, vendorIds) =>
-    request(`/api/rfps/${rfpId}/send`, { method: "POST", body: { vendorIds } }),
+	getRfp: (id) => request(`/api/rfps/${id}`),
 
-  getRfpComparison: (rfpId) =>
-    request(`/api/rfps/${rfpId}/proposals/comparison`),
+	getRfpsList: () => request('/api/v2/rfps/get/rfplist'),
 
-  // ---------- Vendors ----------
-  getVendors: () =>
-    request("/api/vendors"),
+	sendRfpToVendors: (rfpId, vendorIds) =>
+		request(`/api/rfps/${rfpId}/send`, {
+			method: 'POST',
+			body: { vendorIds },
+		}),
 
-  createVendor: (vendor) =>
-    request("/api/vendors", { method: "POST", body: vendor }),
+	getRfpComparison: (rfpId) =>
+		request(`/api/rfps/${rfpId}/proposals/comparison`),
 
-  // ---------- Proposals ----------
-  getProposals: (rfpId) =>
-    request("/api/proposals", { query: rfpId ? { rfpId } : undefined }),
+	// ---------- Vendors ----------
+	getVendors: () => request('/api/vendors'),
+
+	createVendor: (vendor) =>
+		request('/api/vendors', { method: 'POST', body: vendor }),
+
+	// ---------- Proposals ----------
+	getProposals: (rfpId) =>
+		request('/api/proposals', { query: rfpId ? { rfpId } : undefined }),
+
+	createProposals: (rfpId, vendorId, text) =>
+		request(`/api/proposals/createProposal`, {
+			method: 'POST',
+			body: { rfpId, vendorId, text },
+		}),
 };

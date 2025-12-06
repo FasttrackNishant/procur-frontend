@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import toast from "react-hot-toast";
-import { api } from "../../../apis/vendor";
+import { api } from "../../../apis/api";
 
 const VendorsSection = ({ vendors = [], rfpId, onSent }) => {
   const [searchTerm, setSearchTerm] = useState("");

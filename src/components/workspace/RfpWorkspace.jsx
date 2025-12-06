@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import InputArea from './rfp/InputArea';
 import RfpDetails from './rfp/RfpDetails';
 import VendorsSection from './rfp/VendorsSection';
-import { api } from '../../apis/vendor';
+import { api } from '../../apis/api';
 
 export default function RfpWorkspace() {
 	const [vendors, setVendors] = useState([]);

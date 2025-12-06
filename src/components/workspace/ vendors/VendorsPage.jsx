@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../../../apis/vendor";
+import { api } from "../../../apis/api";
 import toast from "react-hot-toast";
 
 

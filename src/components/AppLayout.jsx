@@ -5,6 +5,7 @@ const TABS = [
 	{ id: 'vendors', label: 'Vendors', icon: '👥' },
 	{ id: 'rfpsHistory', label: 'RFP History', icon: '🕘' },
 	{ id: 'proposals', label: 'Proposals', icon: '📧' },
+	{ id: 'createProposal', label: 'Create Proposal', icon: '📝' },
 ];
 
 function AppLayout({ activeTab, onTabChange, children }) {

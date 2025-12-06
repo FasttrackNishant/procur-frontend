@@ -1,10 +1,7 @@
 // src/utils/api.js
-const BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") 
-  || "http://localhost:4000";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL
 
-/**
- * Build full API url
- */
+
 function buildUrl(path, query = null) {
   let url = `${BASE_URL}${path}`;
   if (query && typeof query === "object") {
